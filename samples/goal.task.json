@@ -1,0 +1,11 @@
+{
+  "id": "bridge-g3",
+  "title": "桥接测试 三轮追加 g.txt",
+  "promptFile": "g-prompt.md",
+  "cwd": "/tmp/bridge-test",
+  "mode": "goal",
+  "maxGoalRounds": 6,
+  "expectReport": "g.txt",
+  "createdBy": "claude",
+  "createdAt": "2026-12-01T15:28:16+0800"
+}

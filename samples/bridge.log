@@ -1,0 +1,28 @@
+2026-12-01T15:28:05.368+08:00 [info] 持有根目录锁 pid=99666 root=/tmp/bridge-test/.claude-bridge
+2026-12-01T15:28:17.297+08:00 [info] 领取任务 bridge-g3（mode=goal，title=桥接测试 三轮追加 g.txt）
+2026-12-01T15:28:17.322+08:00 [info] 任务 bridge-g3 新建会话 session-e836c8b5-f537-4bd7-b423-7dcad42f1744（cwd=/private/tmp/bridge-test preset=standard）
+2026-12-01T15:28:17.327+08:00 [info] 任务 bridge-g3 已建目标 goal-3f831c1c-1508-441d-ae79-9cc14aa2cf9b（maxGoalRounds=6，activation=armed）
+2026-12-01T15:28:55.245+08:00 [info] 已停止
+2026-12-01T15:28:55.332+08:00 [info] 已启动：root=/tmp/bridge-test/.claude-bridge pollMs=2000 maxConcurrent=1
+2026-12-01T15:28:55.346+08:00 [info] 持有根目录锁 pid=99666 root=/tmp/bridge-test/.claude-bridge
+2026-12-01T15:28:55.347+08:00 [info] 接手未完成任务 bridge-g3（session=session-e836c8b5-f537-4bd7-b423-7dcad42f1744）
+2026-12-01T15:29:01.122+08:00 [info] 任务 bridge-g3 结束：complete（目标已标记完成，等待本轮收尾） rounds=3 session=session-e836c8b5-f537-4bd7-b423-7dcad42f1744
+2026-12-01T15:29:53.835+08:00 [info] 领取任务 bridge-p1（mode=prompt，title=桥接测试 prompt 模式）
+2026-12-01T15:29:53.854+08:00 [info] 任务 bridge-p1 新建会话 session-18f0ce25-bced-4949-8b6c-2a6d2c5cb425（cwd=/private/tmp/bridge-test preset=standard）
+2026-12-01T15:29:53.862+08:00 [info] 任务 bridge-p1 选用模型 {"provider":"dsh-opencode-go","model":"deepseek-v4.1-flash"}
+2026-12-01T15:29:53.869+08:00 [info] 任务 bridge-p1 已发送消息（31 字符）
+2026-12-01T15:29:56.782+08:00 [info] 任务 bridge-p1 结束：complete rounds=0 session=session-18f0ce25-bced-4949-8b6c-2a6d2c5cb425
+2026-12-01T15:29:56.783+08:00 [info] 领取任务 bridge-c1（mode=goal，title=桥接测试 取消）
+2026-12-01T15:29:56.790+08:00 [info] 任务 bridge-c1 新建会话 session-2b248216-3834-42ef-93df-05c39ca17983（cwd=/private/tmp/bridge-test preset=standard）
+2026-12-01T15:29:56.794+08:00 [info] 任务 bridge-c1 已建目标 goal-97b92950-29cc-48a9-84ee-bca1d13e71ad（maxGoalRounds=10，activation=armed）
+2026-12-01T15:30:09.834+08:00 [info] 收到取消请求：bridge-c1
+2026-12-01T15:30:10.070+08:00 [info] 任务 bridge-c1 结束：cancelled（Claude 请求取消） rounds=1 session=session-2b248216-3834-42ef-93df-05c39ca17983
+2026-12-01T15:30:21.918+08:00 [info] 领取任务 bridge-r1（mode=goal，title=桥接测试 重启接手）
+2026-12-01T15:30:21.968+08:00 [info] 任务 bridge-r1 新建会话 session-da28d5c7-3ddd-479d-b19e-d8675d1d425b（cwd=/private/tmp/bridge-test preset=standard）
+2026-12-01T15:30:21.975+08:00 [info] 任务 bridge-r1 已建目标 goal-58b16efc-1153-4813-899e-5dfaaf9bae69（maxGoalRounds=6，activation=armed）
+2026-12-01T15:30:36.470+08:00 [info] 已停止
+2026-12-01T15:30:49.729+08:00 [info] 已启动：root=/tmp/bridge-test/.claude-bridge pollMs=2000 maxConcurrent=1
+2026-12-01T15:30:49.826+08:00 [info] 持有根目录锁 pid=3942 root=/tmp/bridge-test/.claude-bridge
+2026-12-01T15:30:49.874+08:00 [info] 接手未完成任务 bridge-r1（session=session-da28d5c7-3ddd-479d-b19e-d8675d1d425b）
+2026-12-01T15:30:49.874+08:00 [info] 任务 bridge-r1 重启后恢复目标自动续行（revision 2）
+2026-12-01T15:32:01.066+08:00 [info] 任务 bridge-r1 结束：complete rounds=3 session=session-da28d5c7-3ddd-479d-b19e-d8675d1d425b

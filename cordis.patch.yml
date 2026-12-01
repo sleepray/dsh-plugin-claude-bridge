@@ -1,0 +1,5 @@
+# dsh-plugin-claude-bridge 的 bundle patch：向 profile 插入一行 Host 插件。
+# 根目录、允许的 cwd 等按需在 profile 用户层或 --patch 覆盖层里改 config。
+- insert:
+    - id: claude-bridge
+      name: dsh-plugin-claude-bridge

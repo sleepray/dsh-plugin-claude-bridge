@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Claude Bridge",
+    "description": "Polls task files in .claude-bridge/inbox, runs each in a new session as an auto-continuing goal or a single prompt, and writes progress and results to outbox for Claude to read."
+  }
+}

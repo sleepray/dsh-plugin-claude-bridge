@@ -1,0 +1,32 @@
+{
+  "id": "bridge-c1",
+  "title": "桥接测试 取消",
+  "mode": "goal",
+  "outcome": "cancelled",
+  "sessionId": "session-2b248216-3834-42ef-93df-05c39ca17983",
+  "cwd": "/private/tmp/bridge-test",
+  "goalId": "goal-97b92950-29cc-48a9-84ee-bca1d13e71ad",
+  "phase": "paused",
+  "blocker": null,
+  "note": "Claude 请求取消",
+  "roundsStarted": 1,
+  "maxGoalRounds": 10,
+  "turnsEnded": 1,
+  "lastTurnEnd": {
+    "kind": "aborted",
+    "reason": {
+      "kind": "user"
+    }
+  },
+  "startedAt": "2026-12-01T15:29:56.783+08:00",
+  "finishedAt": "2026-12-01T15:30:10.068+08:00",
+  "durationSec": 13,
+  "report": null,
+  "tokens": {
+    "input": 7530,
+    "output": 455,
+    "cacheRead": 14464,
+    "cacheWrite": 0
+  },
+  "lastAssistantMessage": "文件还不存在，本轮先创建它并写入第一条时间；随后按目标要求等待 20 秒结束本轮，目标保持 active，不标记完成。"
+}

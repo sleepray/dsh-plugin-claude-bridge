@@ -1,0 +1,33 @@
+{
+  "name": "dsh-plugin-claude-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Let Claude drive DeepSeek Harness through a folder: inbox task files become desktop-visible sessions with auto-continuing goals, progress and results are written back to outbox",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib/index.js",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "engines": {
+    "dsh": ">=0.2.1-rc.5"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "icon": "icon.svg",
+  "scripts": {
+    "test": "node --test test/host.test.mjs"
+  }
+}

@@ -1,0 +1,8 @@
+# 测试用：桥接根目录与允许的 cwd 都放在 /tmp/bridge-test
+- id: claude-bridge
+  config:
+    root: /tmp/bridge-test/.claude-bridge
+    allowedRoots:
+      - /tmp/bridge-test
+    pollMs: 2000
+    stalledTimeoutMinutes: 5

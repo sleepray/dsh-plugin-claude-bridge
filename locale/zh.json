@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Claude 桥接",
+    "description": "轮询 .claude-bridge/inbox 里的任务文件，在新会话里建目标自动多轮续跑或发一条消息，并把进度和结果写回 outbox，供 Claude 读取。"
+  }
+}

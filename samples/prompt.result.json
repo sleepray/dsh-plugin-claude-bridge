@@ -1,0 +1,29 @@
+{
+  "id": "bridge-p1",
+  "title": "桥接测试 prompt 模式",
+  "mode": "prompt",
+  "outcome": "complete",
+  "sessionId": "session-18f0ce25-bced-4949-8b6c-2a6d2c5cb425",
+  "cwd": "/private/tmp/bridge-test",
+  "goalId": null,
+  "phase": null,
+  "blocker": null,
+  "note": null,
+  "roundsStarted": 0,
+  "maxGoalRounds": null,
+  "turnsEnded": 1,
+  "lastTurnEnd": {
+    "kind": "completed"
+  },
+  "startedAt": "2026-12-01T15:29:53.835+08:00",
+  "finishedAt": "2026-12-01T15:29:56.780+08:00",
+  "durationSec": 3,
+  "report": null,
+  "tokens": {
+    "input": 1714,
+    "output": 9,
+    "cacheRead": 8960,
+    "cacheWrite": 0
+  },
+  "lastAssistantMessage": "桥接 prompt 模式正常。"
+}
