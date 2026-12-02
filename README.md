@@ -105,6 +105,8 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 | `objective` | 否 | 显式指定目标 objective；和提示词不同时，提示词全文会先作为首条消息发出 |
 | `agentPreset` | 否 | Agent 预设 id，缺省用 profile 默认（测试中为 `standard`） |
 | `model` | 否 | `{ "provider": "dsh-opencode-go", "model": "deepseek-v4.1-flash", "reasoningEffort"?: "..." }`，通过 `sessionController.selectModel` 设置；缺省用 profile 默认模型 |
+| `continueFrom` / `sessionId` | 否 | 续用已有会话，二选一：`continueFrom` 写上一轮任务 id（从它的 `outbox/<id>.result.json` 取 `sessionId`），或直接写 `session-xxxx`。不新建会话、不重新挂工作区，改标题为本任务 `title`。旧目标已完成就直接被新目标替换；未完成且没在自动续行（paused / blocked / disarmed）的先 `goals.clear`；仍在自动续行的、上一轮任务还在跑的、会话被别的任务占用的，都记 `error`（`blocker.code=launch-failed`）。status/result 的 token、轮数、最后一条消息只统计本任务开始后的事件（`eventOffset` 记跳过的条数，`reusedSession: true`） |
+| `agentTeam` | 否 | 布尔，缺省 `true`：建会话后在根会话上打开「使用智能体团队」（`agentTeams.setEnabled`），DSH 新会话默认是关的；写 `false` 不开。结果写进 status.json 的 `agentTeam`：`true` 已打开、`false` 读回仍关、`"unavailable"` 宿主没有该服务、`"error"` 调用失败（详见 bridge.log），`null` 未处理。插件重启接手任务时也会再打开一次 |
 | `expectReport` | 否 | 相对 `cwd` 的报告路径；结束时检查是否存在、是否在任务开始后更新过 |
 | `createdAt` | 否 | 排队顺序；缺省按文件修改时间 |
 
@@ -172,6 +174,18 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 - 运行中的 goal 任务：插件调用 `goals.pause`，round-driver 会中止正在跑的那一轮，然后记为 `cancelled`；
 - 运行中的 prompt 任务：中止当前轮；
 - 还没开始的任务：直接记为 `cancelled`，不建会话。
+
+### 追加消息
+
+写一个 `inbox/<id>.message.md` 文件（先写到别处再 `mv` 进来，避免读到半截），内容原样作为用户消息以 `queue` 方式发进该任务的会话：
+Agent 正忙时排在当前步骤之后，空闲时立即开一轮。
+
+- 发送成功：文件归档为 `archive/<id>.message-<毫秒时间戳>.md`，status.json 的 `messagesSent` 加 1、`lastMessageAt` 更新，bridge.log 记一条 info；
+- 任务还在 inbox 排队或会话还没建好：先不处理，等任务开始后再发；
+- 任务不存在、已结束、内容为空或超过 20000 字符：归档为 `archive/<id>.message-<时间戳>.rejected.md`，bridge.log 记 warn；
+- 发送调用失败：文件留在 inbox，下次轮询重试。
+
+插件不会改目标的 objective，也不会恢复已 disarmed 的目标；追加消息只是一条普通对话。
 
 ## Claude 侧怎么用
 
