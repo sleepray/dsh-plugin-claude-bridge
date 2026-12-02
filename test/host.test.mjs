@@ -233,8 +233,10 @@ test('goal 任务：建会话 → 建目标 → 多轮 → complete，写 status
   // 追加消息：queue 发进同一会话，归档，status 计数
   await fsp.writeFile(path.join(root, 'inbox', 'g1.message.md'), '改用子 agent 并行')
   await fsp.writeFile(path.join(root, 'inbox', 'nobody.message.md'), '没人收')
+  host.agents.get(sessionId).setStatus('running')
   await waitFor(() => host.calls.prompt.length === 1)
   assert.equal(host.calls.prompt[0].sessionId, sessionId)
+  assert.equal(host.calls.prompt[0].mode, 'steer', 'Agent 正在跑时应插队')
   assert.equal(host.calls.prompt[0].content[0].text, '改用子 agent 并行')
   const archived = await waitFor(async () => {
     const list = await fsp.readdir(path.join(root, 'archive'))
@@ -246,6 +248,8 @@ test('goal 任务：建会话 → 建目标 → 多轮 → complete，写 status
     return value?.messagesSent === 1 ? value : undefined
   })
   assert.ok(afterMsg.lastMessageAt)
+  assert.equal(afterMsg.lastMessageMode, 'steer')
+  host.agents.get(sessionId).setStatus('idle')
 
   await fsp.writeFile(path.join(work, 'g.txt'), 'line1\nline2\nline3\n')
   host.runRound(sessionId, '三行都写好了', (view) => { view.phase = 'complete'; view.activation = 'disarmed' })

@@ -177,8 +177,8 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 
 ### 追加消息
 
-写一个 `inbox/<id>.message.md` 文件（先写到别处再 `mv` 进来，避免读到半截），内容原样作为用户消息以 `queue` 方式发进该任务的会话：
-Agent 正忙时排在当前步骤之后，空闲时立即开一轮。
+写一个 `inbox/<id>.message.md` 文件（先写到别处再 `mv` 进来，避免读到半截），内容原样作为用户消息发进该任务的会话：
+Agent 正在跑时用 `steer` 插进当前这一轮（模型下一步就能看到；DeepSeek 常常整个任务只跑一轮，排队要等几小时），插队被拒（这一轮恰好结束）时退回 `queue`；Agent 空闲时用 `queue` 立即开一轮。status.json 的 `lastMessageMode` 记实际用的方式。
 
 - 发送成功：文件归档为 `archive/<id>.message-<毫秒时间戳>.md`，status.json 的 `messagesSent` 加 1、`lastMessageAt` 更新，bridge.log 记一条 info；
 - 任务还在 inbox 排队或会话还没建好：先不处理，等任务开始后再发；
