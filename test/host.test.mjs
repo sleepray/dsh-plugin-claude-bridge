@@ -178,7 +178,7 @@ const CONFIG = (root, work) => ({ root, allowedRoots: [work], pollMs: 1_000, tic
 test('resolveConfig 默认 allowedRoots 为根目录的上级', () => {
   const cfg = resolveConfig({ root: '/a/b/.claude-bridge' })
   assert.deepEqual(cfg.allowedRoots, ['/a/b'])
-  assert.equal(cfg.maxConcurrent, 1)
+  assert.equal(cfg.maxConcurrent, 2)
   assert.equal(cfg.pollMs, 10_000)
 })
 
@@ -324,6 +324,8 @@ test('续用会话：continueFrom 复用上一轮会话，不新建；token 只�
   assert.equal(r2.outcome, 'complete')
   assert.equal(r2.sessionId, sessionId)
   assert.equal(r2.tokens.input, 100, 'token 只算本轮')
+  assert.equal(host.calls.rename.length, 1, '续用会话时不应改标题，只有第一轮新建时改过一次')
+  assert.equal(host.calls.rename[0][0], sessionId)
 
   await fsp.writeFile(path.join(inbox, 'r3.task.json'), JSON.stringify({ cwd: work, prompt: 'x', mode: 'goal', continueFrom: 'nope' }))
   const r3 = await waitFor(() => readJson(path.join(root, 'outbox', 'r3.result.json')))

@@ -55,7 +55,7 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
     allowedRoots: [<root 的上级目录>]   # 任务的 cwd 必须在这些目录之内
     pollMs: 10000                # 扫描 inbox 的间隔（1s–10min）
     tickMs: 3000                 # 检查运行中任务的间隔；目标、Agent 有事件时会立即检查
-    maxConcurrent: 1             # 同时执行的任务数，其余排队
+    maxConcurrent: 2             # 同时执行的任务数，其余排队（1–8）
     defaultMaxGoalRounds: 256    # 任务没写 maxGoalRounds 时使用
     objectiveMaxChars: 4000      # 提示词超过这个长度就不直接当 objective（见下文）
     pausedTimeoutMinutes: 120    # 目标暂停超过这么久，记为 cancelled
@@ -100,12 +100,12 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 | `promptFile` / `prompt` | 二选一 | `promptFile` 相对 `cwd`，且不能逃出 `cwd`；`prompt` 是内联文本 |
 | `mode` | 否 | `goal`（默认，建目标自动多轮）或 `prompt`（只发一条消息，跑完一轮就结束） |
 | `id` | 否 | 如果写了，必须和文件名一致 |
-| `title` | 否 | 会话标题（侧栏显示），缺省用 id |
+| `title` | 否 | 会话标题（侧栏显示），缺省用 id；只用于新建的会话，续用会话时不改名 |
 | `maxGoalRounds` | 否 | 目标轮数上限，缺省用 `defaultMaxGoalRounds`；达到上限后 round-driver 把目标置为 blocked（`round-limit`） |
 | `objective` | 否 | 显式指定目标 objective；和提示词不同时，提示词全文会先作为首条消息发出 |
 | `agentPreset` | 否 | Agent 预设 id，缺省用 profile 默认（测试中为 `standard`） |
 | `model` | 否 | `{ "provider": "dsh-opencode-go", "model": "deepseek-v4.1-flash", "reasoningEffort"?: "..." }`，通过 `sessionController.selectModel` 设置；缺省用 profile 默认模型 |
-| `continueFrom` / `sessionId` | 否 | 续用已有会话，二选一：`continueFrom` 写上一轮任务 id（从它的 `outbox/<id>.result.json` 取 `sessionId`），或直接写 `session-xxxx`。不新建会话、不重新挂工作区，改标题为本任务 `title`。旧目标已完成就直接被新目标替换；未完成且没在自动续行（paused / blocked / disarmed）的先 `goals.clear`；仍在自动续行的、上一轮任务还在跑的、会话被别的任务占用的，都记 `error`（`blocker.code=launch-failed`）。status/result 的 token、轮数、最后一条消息只统计本任务开始后的事件（`eventOffset` 记跳过的条数，`reusedSession: true`） |
+| `continueFrom` / `sessionId` | 否 | 续用已有会话，二选一：`continueFrom` 写上一轮任务 id（从它的 `outbox/<id>.result.json` 取 `sessionId`），或直接写 `session-xxxx`。不新建会话、不重新挂工作区，**保留会话原标题**（不按本任务 `title` 改名）。旧目标已完成就直接被新目标替换；未完成且没在自动续行（paused / blocked / disarmed）的先 `goals.clear`；仍在自动续行的、上一轮任务还在跑的、会话被别的任务占用的，都记 `error`（`blocker.code=launch-failed`）。status/result 的 token、轮数、最后一条消息只统计本任务开始后的事件（`eventOffset` 记跳过的条数，`reusedSession: true`） |
 | `agentTeam` | 否 | 布尔，缺省 `true`：建会话后在根会话上打开「使用智能体团队」（`agentTeams.setEnabled`），DSH 新会话默认是关的；写 `false` 不开。结果写进 status.json 的 `agentTeam`：`true` 已打开、`false` 读回仍关、`"unavailable"` 宿主没有该服务、`"error"` 调用失败（详见 bridge.log），`null` 未处理。插件重启接手任务时也会再打开一次 |
 | `expectReport` | 否 | 相对 `cwd` 的报告路径；结束时检查是否存在、是否在任务开始后更新过 |
 | `createdAt` | 否 | 排队顺序；缺省按文件修改时间 |
