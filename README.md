@@ -21,7 +21,9 @@
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add link:/Users/chenlei/Documents/deepseek-harness/default-workspace/dsh-plugin-claude-bridge
 ```
 
-2026-12-01 已装进桌面版：执行 add 之后桌面端**不用重启**就加载了插件（bridge.log 里出现「已启动」，锁的 pid 是桌面 host 进程）。之后改 `lib/index.js` 会被热重载（测试时已观察到：插件重新加载后会自动接手运行中的任务）。
+2026-12-01 已装进桌面版：执行 add 之后桌面端**不用重启**就加载了插件（bridge.log 里出现「已启动」，锁的 pid 是桌面 host 进程）。
+
+**改代码后要重启 DSH 才生效**：测试 profile 里编辑 `lib/index.js` 会触发热重载，但 2026-12-02 在桌面版上实测**不会**（status.json 仍按旧代码写）。改完要重启桌面端或在插件页重新加载插件；`running/` 里的任务由重启后的新实例接手（目标会变成 disarmed，`resumeOnRestart` 会自动恢复）。确认新代码已加载：看 bridge.log 里是否出现新加的日志，例如续用会话时的「续用会话，保留原标题」。
 
 卸载：
 
@@ -55,7 +57,7 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
     allowedRoots: [<root 的上级目录>]   # 任务的 cwd 必须在这些目录之内
     pollMs: 10000                # 扫描 inbox 的间隔（1s–10min）
     tickMs: 3000                 # 检查运行中任务的间隔；目标、Agent 有事件时会立即检查
-    maxConcurrent: 1             # 同时执行的任务数，其余排队
+    maxConcurrent: 2             # 同时执行的任务数，其余排队（1–8）
     defaultMaxGoalRounds: 256    # 任务没写 maxGoalRounds 时使用
     objectiveMaxChars: 4000      # 提示词超过这个长度就不直接当 objective（见下文）
     pausedTimeoutMinutes: 120    # 目标暂停超过这么久，记为 cancelled
@@ -100,11 +102,13 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 | `promptFile` / `prompt` | 二选一 | `promptFile` 相对 `cwd`，且不能逃出 `cwd`；`prompt` 是内联文本 |
 | `mode` | 否 | `goal`（默认，建目标自动多轮）或 `prompt`（只发一条消息，跑完一轮就结束） |
 | `id` | 否 | 如果写了，必须和文件名一致 |
-| `title` | 否 | 会话标题（侧栏显示），缺省用 id |
+| `title` | 否 | 会话标题（侧栏显示），缺省用 id；只用于新建的会话，续用会话时不改名 |
 | `maxGoalRounds` | 否 | 目标轮数上限，缺省用 `defaultMaxGoalRounds`；达到上限后 round-driver 把目标置为 blocked（`round-limit`） |
 | `objective` | 否 | 显式指定目标 objective；和提示词不同时，提示词全文会先作为首条消息发出 |
 | `agentPreset` | 否 | Agent 预设 id，缺省用 profile 默认（测试中为 `standard`） |
 | `model` | 否 | `{ "provider": "dsh-opencode-go", "model": "deepseek-v4.1-flash", "reasoningEffort"?: "..." }`，通过 `sessionController.selectModel` 设置；缺省用 profile 默认模型 |
+| `continueFrom` / `sessionId` | 否 | 续用已有会话，二选一：`continueFrom` 写上一轮任务 id（从它的 `outbox/<id>.result.json` 取 `sessionId`），或直接写 `session-xxxx`。不新建会话、不重新挂工作区，**保留会话原标题**（不按本任务 `title` 改名）。旧目标已完成就直接被新目标替换；未完成且没在自动续行（paused / blocked / disarmed）的先 `goals.clear`；仍在自动续行的、上一轮任务还在跑的、会话被别的任务占用的，都记 `error`（`blocker.code=launch-failed`）。status/result 的 token、轮数、最后一条消息只统计本任务开始后的事件（`eventOffset` 记跳过的条数，`reusedSession: true`） |
+| `agentTeam` | 否 | 布尔，缺省 `true`：建会话后在根会话上打开「使用智能体团队」（`agentTeams.setEnabled`），DSH 新会话默认是关的；写 `false` 不开。结果写进 status.json 的 `agentTeam`：`true` 已打开、`false` 读回仍关、`"unavailable"` 宿主没有该服务、`"error"` 调用失败（详见 bridge.log），`null` 未处理。插件重启接手任务时也会再打开一次 |
 | `expectReport` | 否 | 相对 `cwd` 的报告路径；结束时检查是否存在、是否在任务开始后更新过 |
 | `createdAt` | 否 | 排队顺序；缺省按文件修改时间 |
 
@@ -173,12 +177,25 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 - 运行中的 prompt 任务：中止当前轮；
 - 还没开始的任务：直接记为 `cancelled`，不建会话。
 
+### 追加消息
+
+写一个 `inbox/<id>.message.md` 文件（先写到别处再 `mv` 进来，避免读到半截），内容原样作为用户消息发进该任务的会话：
+Agent 正在跑时用 `steer` 插进当前这一轮（模型下一步就能看到；DeepSeek 常常整个任务只跑一轮，排队要等几小时），插队被拒（这一轮恰好结束）时退回 `queue`；Agent 空闲时用 `queue` 立即开一轮。status.json 的 `lastMessageMode` 记实际用的方式。
+
+- 发送成功：文件归档为 `archive/<id>.message-<毫秒时间戳>.md`，status.json 的 `messagesSent` 加 1、`lastMessageAt` 更新，bridge.log 记一条 info；
+- 任务还在 inbox 排队或会话还没建好：先不处理，等任务开始后再发；
+- 任务不存在、已结束、内容为空或超过 20000 字符：归档为 `archive/<id>.message-<时间戳>.rejected.md`，bridge.log 记 warn；
+- 发送调用失败：文件留在 inbox，下次轮询重试。
+
+插件不会改目标的 objective，也不会恢复已 disarmed 的目标；追加消息只是一条普通对话。
+
 ## Claude 侧怎么用
 
 1. 写提示词 md，在 `inbox/` 写 `<id>.task.json`；
 2. 隔一段时间读 `outbox/<id>.status.json` 看进度（`roundsStarted`、`phase`、`activation`、`note`），出现 `<id>.result.json` 就表示结束了；
-3. 有 result 后按 `outcome` 处理：`complete` 就读报告和截图做审查；`blocked`、`stalled`、`error` 先读 `blocker`、`note`、`lastAssistantMessage`，再决定改提示词重投（换一个新 id），还是请用户介入；
-4. 用户可以随时在桌面端打开会话查看、暂停、恢复目标或继续对话；插件会跟着目标状态更新 status。
+3. 同一项目的下一轮，task.json 写 `continueFrom`（上一轮任务 id）或 `sessionId`，在同一个会话里接着跑，会话原标题保留不变；跑的途中要补充指令就写 `inbox/<id>.message.md`；
+4. 有 result 后按 `outcome` 处理：`complete` 就读报告和截图做审查；`blocked`、`stalled`、`error` 先读 `blocker`、`note`、`lastAssistantMessage`，再决定改提示词重投（换一个新 id），还是请用户介入；
+5. 用户可以随时在桌面端打开会话查看、暂停、恢复目标或继续对话；插件会跟着目标状态更新 status。
 
 ## 已验证的行为（2026-12-01，`bridge-test` profile，OpenCode Go / deepseek-v4.1-flash）
 
@@ -186,12 +203,22 @@ cd /tmp/bridge-test && DSH_PERMISSION_MODE=danger-full-access "$DSH" --profile b
 
 - **目标自动多轮**：`goals.create` 之后不用补发消息，round-driver 在 Agent 空闲时自动开第 1 轮，之后一轮接一轮，3 轮后模型把目标标记为 complete，`g.txt` 正好写出 line1–line3，全程 44 秒，Claude 没有介入；
 - **status / result**：内容和时序都正确（roundsStarted 1→2→3，result 里 `report.updatedSinceStart: true`，tokens 与最后一条消息都有）；
-- **侧栏可见**：会话立刻出现在侧栏「未分组」下，标题就是 task 的 `title`（在测试 profile 的 Web 界面里确认过，它和桌面端共用同一个会话存储）；
+- **侧栏可见**：新建的会话立刻出现在侧栏「未分组」下，标题就是 task 的 `title`（在测试 profile 的 Web 界面里确认过，它和桌面端共用同一个会话存储）；
 - **prompt 模式 + `model` 字段**：3 秒内完成，`selectModel` 生效；
 - **取消**：写 `.cancel` 后目标变为 paused，正在跑的轮次被中止（`lastTurnEnd: aborted/user`），outcome 为 `cancelled`；
-- **插件热重载**：运行中编辑 `lib/index.js` 触发热重载，新实例从 `running/` 接手任务并正常写出 result；
+- **插件热重载**（仅测试 profile）：运行中编辑 `lib/index.js` 触发热重载，新实例从 `running/` 接手任务并正常写出 result；桌面版不会热重载，见「安装」；
 - **DSH 进程重启**：第 1 轮运行中杀掉 DSH，重启后插件接手任务，目标是 active+disarmed，于是调用 `goals.resume` 恢复自动续跑，最终 complete（3 轮）；
-- **单元测试**：`node --test test/host.test.mjs`（假宿主，覆盖校验、goal、prompt、非法任务、取消）。
+- **单元测试**：`npm test`（即 `node --test test/host.test.mjs`，假宿主，6 条：配置默认值、objective 规划、校验、goal 多轮 + 追加消息、prompt / 非法任务 / 取消、续用会话不新建且不改名）。
+
+## 之后新增的功能（2026-12-02 ～ 12-07，桌面版实际使用中验证）
+
+| 功能 | 说明 |
+|---|---|
+| 智能体团队 | task.json `agentTeam`（缺省 `true`），建会话后打开「使用智能体团队」，DeepSeek 可以开子 agent；结果见 status.json `agentTeam` |
+| 追加消息 | `inbox/<id>.message.md`；Agent 正在跑时 `steer` 插进当前轮，空闲时 `queue`；见「追加消息」 |
+| 续用会话 | `continueFrom` / `sessionId`，各轮在同一个会话里接着跑，token 只算本轮（`eventOffset`） |
+| 续用保留标题 | 2026-12-07：续用会话时不再按 task `title` 改名，保留用户原来给会话起的名字；`title` 只用于新建的会话 |
+| 并发 | `maxConcurrent` 默认改为 2，可以两个项目的任务同时跑 |
 
 ## 限制与注意
 
